@@ -1,0 +1,6 @@
+node_modules/
+.cache/
+captures/
+playtest-results.json
+*.log
+.DS_Store

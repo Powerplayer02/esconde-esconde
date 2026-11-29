@@ -1,0 +1,32 @@
+{
+  "method": "Bots de mesma dificuldade; sementes 1000..; simulação acelerada a 30Hz. Não estima habilidade humana.",
+  "results": [
+    {
+      "scenario": "Clássico · Casa · Normal",
+      "runs": 60,
+      "hiderWins": 21,
+      "seekerWins": 39,
+      "hiderRate": 0.35,
+      "averageSeconds": 191,
+      "averageCaptures": 1.6
+    },
+    {
+      "scenario": "Relâmpago · Escola · Normal",
+      "runs": 60,
+      "hiderWins": 34,
+      "seekerWins": 26,
+      "hiderRate": 0.5666666666666667,
+      "averageSeconds": 74,
+      "averageCaptures": 1.3
+    },
+    {
+      "scenario": "Caçada · Armazém · Normal",
+      "runs": 60,
+      "hiderWins": 35,
+      "seekerWins": 25,
+      "hiderRate": 0.5833333333333334,
+      "averageSeconds": 69,
+      "averageCaptures": 0.8
+    }
+  ]
+}

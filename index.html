@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b22">
+  <meta name="description" content="Fique em silêncio. Mude de esconderijo. Escape por um triz. Um jogo de esconde-esconde com seis modos, três mapas e bots para jogar no navegador.">
+  <title>Esconde-Esconde — Quem se esconde, escapa.</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Mapa do jogo de esconde-esconde"></canvas>
+  <div id="loading" role="status"><span class="loading-mark">◈</span><p>Acendendo as últimas luzes…</p></div>
+  <main id="menu" hidden>
+    <header class="main-header">
+      <a class="brand" href="./" aria-label="Esconde-Esconde, início"><span class="brand-mark">◈</span><span>ESCONDE<span class="brand-divider">/</span>ESCONDE</span></a>
+      <div class="header-actions"><span id="profile-level" class="profile-level">Nível 1 <span>0 XP</span></span><button id="settings-open" class="icon-button" title="Configurações e acessibilidade" aria-label="Abrir configurações">⚙</button></div>
+    </header>
+    <div class="menu-content">
+      <section class="intro">
+        <p class="eyebrow"><span></span> O SILÊNCIO É SEU MELHOR ALIADO</p>
+        <h1>Quem se<br>esconde,<br><em>escapa.</em></h1>
+        <p class="intro-description">Passos no corredor. Uma porta se abre.<br>Segure a respiração. Eles estão chegando.</p>
+        <div class="intro-features"><span><b>06</b> modos</span><span><b>03</b> mapas</span><span><b>∞</b> esconderijos para descobrir</span></div>
+        <button id="tutorial-start" class="text-button">◉ Primeira vez? Aprenda jogando</button>
+      </section>
+      <section class="setup-panel" aria-labelledby="setup-title">
+        <div class="panel-heading"><div><p class="eyebrow small">CADA PARTIDA, UM NOVO PLANO</p><h2 id="setup-title">Prepare sua fuga.</h2></div><span class="local-badge">SOLO + BOTS</span></div>
+        <fieldset class="mode-field"><legend>Escolha o modo</legend><div id="mode-grid" class="mode-grid"></div></fieldset>
+        <p id="mode-rules" class="mode-rules" aria-live="polite"></p>
+        <fieldset><legend>Onde vamos brincar?</legend><div id="map-grid" class="map-grid"></div></fieldset>
+        <div class="setup-row"><fieldset class="role-field"><legend>Seu papel</legend><div class="segmented"><button class="selected" data-role="hider" aria-pressed="true">◈ Escondido</button><button data-role="seeker" aria-pressed="false">◎ Procurador</button></div></fieldset><label class="difficulty-label">Dificuldade<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select></label></div>
+        <div id="custom-panel" class="custom-panel" hidden></div>
+        <button id="start-game" class="primary-button"><span>Começar partida</span><span class="button-hint">ENTER</span></button>
+        <p class="setup-note">Sem downloads. Sem cadastro. Só não faça barulho.</p>
+      </section>
+    </div>
+    <footer class="main-footer"><span><kbd>W A S D</kbd> mover <i></i> <kbd>E</kbd> interagir <i></i> <kbd>SHIFT</kbd> correr</span><button id="rules-open" class="text-button">Manual de sobrevivência <span>＋</span></button></footer>
+  </main>
+
+  <section id="hud" hidden aria-label="Controles e informações da partida">
+    <output id="debug-info" hidden></output>
+    <header class="hud-top"><div class="round-identity"><span id="role-symbol">◈</span><div><strong id="role-name">Escondido</strong><small id="round-map">Casa · Clássico</small></div></div><div class="round-clock"><span id="phase-label">BUSCA COMEÇA EM</span><strong id="clock">00:30</strong></div><div class="round-status"><span id="remaining-count">5 escondidos</span><button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)">Ⅱ</button></div></header>
+    <div id="tutorial-banner" class="tutorial-banner" hidden><span class="eyebrow">SEU PRIMEIRO ESCONDERIJO <b id="tutorial-counter">1 / 5</b></span><strong id="tutorial-title"></strong><span id="tutorial-description"></span><button id="tutorial-skip" class="text-button">Pular tutorial</button></div>
+    <div id="objective-banner" class="objective-banner" hidden></div>
+    <div id="counting" class="counting" hidden><span>OLHOS FECHADOS. OUVIDOS ATENTOS.</span><strong id="counting-number">30</strong><p>Os escondidos estão escolhendo seus lugares.</p></div>
+    <div id="sound-compass" class="sound-compass" hidden><span id="sound-direction">⌃</span><small id="sound-label">Som à frente</small></div>
+    <div id="subtitle" class="subtitle" role="status" aria-live="polite"></div>
+    <div id="action-progress" class="action-progress" hidden><span id="action-name"></span><div><i id="action-fill"></i></div></div>
+    <div id="interaction-prompt" class="interaction-prompt"></div>
+    <div class="hud-bottom"><div class="meters"><div class="meter"><span>ϟ <span>Stamina</span><b id="stamina-value">100</b></span><div><i id="stamina-fill"></i></div></div><div class="meter hider-meter"><span>♡ <span>Medo</span><b id="fear-value">0</b></span><div><i id="fear-fill"></i></div></div><div class="meter hider-meter"><span>≋ <span>Fôlego</span><b id="breath-value">100</b></span><div><i id="breath-fill"></i></div></div><div class="noise-meter hider-meter"><span>Ruído</span><b id="noise-value">SILENCIOSO</b><span id="noise-bars">▁▂▃▄▅</span></div></div><div id="ability-dock" class="ability-dock"></div><div class="hud-tips"><span id="movement-tip"><kbd>C</kbd> agachar <kbd>B</kbd> respirar</span><span><kbd>ESPAÇO</kbd> transpor <kbd>R</kbd> contexto</span><span><kbd>F3</kbd> depuração <kbd>ESC</kbd> pausa</span></div></div>
+    <div id="touch-controls"><div id="joystick" aria-label="Direcional de movimento"><span></span></div><div class="touch-secondary"><button data-touch="crouch" aria-label="Agachar">Agachar</button><button data-touch="breath" aria-label="Prender a respiração">Fôlego</button><button data-touch="vault">Transpor</button><button data-touch="context">Contexto</button></div><div class="touch-primary"><button data-touch="interact">Interagir</button><button data-touch="sprint">Correr</button></div></div>
+  </section>
+
+  <dialog id="pause-dialog" class="modal"><div class="modal-inner"><p class="eyebrow">PODE RESPIRAR</p><h2>Um instante de silêncio.</h2><p>A partida está pausada.</p><button id="resume-game" class="primary-button">Continuar partida</button><button id="pause-settings" class="secondary-button">Configurações</button><button id="leave-game" class="text-button">Voltar ao início</button></div></dialog>
+  <dialog id="result-dialog" class="modal result-modal"><div class="modal-inner"><span id="result-icon" class="result-icon">◈</span><p id="result-kicker" class="eyebrow">RODADA ENCERRADA</p><h2 id="result-title">Você escapou.</h2><p id="result-reason"></p><div id="result-stats" class="result-stats"></div><div class="xp-reward"><span>EXPERIÊNCIA CONQUISTADA</span><strong id="result-xp">+100 XP</strong></div><p id="skin-unlock" hidden></p><button id="play-again" class="primary-button">Jogar de novo</button><button id="result-menu" class="text-button">Voltar ao início</button></div></dialog>
+  <dialog id="settings-dialog" class="modal settings-modal"><div class="modal-inner"><div class="dialog-heading"><div><p class="eyebrow">DO SEU JEITO</p><h2>Configurações</h2></div><button class="icon-button close-dialog" aria-label="Fechar configurações">×</button></div><div id="settings-options"></div><h3>Seu visual</h3><div id="skin-options" class="skin-options"></div><h3>Teclado</h3><p class="muted">Clique em uma tecla para remapear. Esc cancela. As setas também movem.</p><div id="keybindings" class="keybindings"></div><button id="reset-bindings" class="text-button">Restaurar teclas padrão</button><p id="storage-notice" class="muted" hidden>O navegador não permitiu salvar. Suas escolhas valem nesta sessão.</p></div></dialog>
+  <dialog id="rules-dialog" class="modal rules-modal"><div class="modal-inner"><div class="dialog-heading"><div><p class="eyebrow">LEIA ANTES DE FAZER BARULHO</p><h2>Manual de sobrevivência</h2></div><button class="icon-button close-dialog" aria-label="Fechar manual">×</button></div><div id="rules-content"></div></div></dialog>
+  <noscript>Ative o JavaScript para jogar Esconde-Esconde.</noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
