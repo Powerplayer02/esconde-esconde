@@ -1,0 +1,14 @@
+{
+  "rooms": 20,
+  "players": 100,
+  "seconds": 60,
+  "snapshotsReceived": 121275,
+  "pingP95Ms": 16.38,
+  "serverTickP95Ms": 8.85,
+  "combinedProcessCpuPercentOneCore": 58.8,
+  "heapGrowthMiB": 36.4,
+  "rejectedInputs": 0,
+  "droppedTicks": 0,
+  "errors": 0,
+  "roomsAfterLeaving": 0
+}

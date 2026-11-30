@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: esconde-esconde-online
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: CORS_ORIGIN
+        value: https://powerplayer02.github.io

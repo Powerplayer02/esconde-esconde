@@ -1,0 +1,14 @@
+import { mkdir, copyFile, readFile, writeFile, cp } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),require=createRequire(import.meta.url);
+const clientRoot=path.resolve(path.dirname(require.resolve('socket.io-client/package.json')));
+await mkdir(path.join(root,'assets/vendor'),{recursive:true});
+const bundle=(await readFile(path.join(clientRoot,'dist/socket.io.esm.min.js'),'utf8')).replace(/\/\/# sourceMappingURL=.*$/m,'');
+await writeFile(path.join(root,'assets/vendor/socket.io.esm.min.js'),bundle);
+await copyFile(path.join(clientRoot,'LICENSE'),path.join(root,'assets/vendor/SOCKET.IO-LICENSE.txt'));
+const dist=path.join(root,'dist');await mkdir(dist,{recursive:true});
+for(const file of ['index.html','styles.css','.nojekyll','network-config.json'])await copyFile(path.join(root,file),path.join(dist,file));
+for(const folder of ['src','maps','assets','shared'])await cp(path.join(root,folder),path.join(dist,folder),{recursive:true});
+console.log('Frontend estático preparado em dist/. Cliente Socket.IO incluído localmente.');

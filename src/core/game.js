@@ -2,6 +2,7 @@ import { BALANCE as B, DIFFICULTIES, MODES, MODE_BOTS, DEFAULT_CUSTOM } from '..
 import { GameMap } from '../world/map.js';
 import { clamp, distance, angleDelta, randomGenerator, choose, makeActor } from './math.js';
 import { botCommand } from '../ai/bots.js';
+import { advanceActorTimers, stepLocomotion } from '../sim/movement.js';
 
 export class Game {
   constructor(mapData, options = {}) {
@@ -18,16 +19,18 @@ export class Game {
     this.speedScale = this.options.mode === 'custom' ? this.custom.speed / 100 : 1;
     this.staminaMax = this.options.mode === 'custom' ? this.custom.stamina : B.stamina;
     this.cooldownScale = this.options.mode === 'lightning' ? 0.65 : 1;
-    const count = clamp(Number(this.options.bots) + 1, 3, 10), seekCount = this.options.mode === 'custom' ? Math.min(this.custom.seekers, count - 1) : 1;
+    const count = options.players?.length ?? clamp(Number(this.options.bots) + 1, 3, 10), seekCount = this.options.mode === 'custom' ? Math.min(this.custom.seekers, count - 1) : 1;
     const isLast = this.options.mode === 'last', roles = [];
     roles.push(isLast ? 'hider' : this.options.role);
     let seekersLeft = seekCount - (roles[0] === 'seeker' ? 1 : 0);
     for (let i = 1; i < count; i++) { roles.push(!isLast && seekersLeft-- > 0 ? 'seeker' : 'hider'); }
+    if (options.players) roles.splice(0, roles.length, ...options.players.map(p => p.role));
     // O procurador nasce longe da maioria dos esconderijos, com saídas em ambos os lados.
     let hiderIndex = 0;
     this.actors = roles.map((role, i) => {
       const spawn = role === 'seeker' ? this.map.spawns[0] : this.map.spawns[1 + hiderIndex++ % (this.map.spawns.length - 1)];
-      const actor = makeActor(i, role, this.map.nearestFree(spawn), i === 0);
+      const actor = makeActor(i, role, this.map.nearestFree(spawn), !!options.players || i === 0);
+      if (options.players) { actor.networkId = options.players[i].id; actor.name = options.players[i].name; }
       actor.stamina = this.staminaMax; return actor;
     });
     this.player = this.actors[0]; this.initialHiders = this.actors.filter(a => a.role === 'hider').length;
@@ -53,7 +56,7 @@ export class Game {
     const event = { id: ++this.noiseId, x: position.x, y: position.y, intensity, radius: intensity * B.tile * 11, life: B.noiseDuration, actorId: actor.id, label };
     this.noises.push(event); actor.noise = Math.max(actor.noise, intensity);
     if (actor.human) this.emit('noise', label, actor, { intensity });
-    if (actor.role === 'seeker' && this.player.role === 'hider' && distance(this.player, event) < event.radius) this.emit('heard', label, this.player, { angle: Math.atan2(event.y - this.player.y, event.x - this.player.x), intensity });
+    if (actor.role === 'seeker') for (const hider of this.hiders()) if (hider.human && distance(hider, event) < event.radius) this.emit('heard', label, hider, { angle: Math.atan2(event.y - hider.y, event.x - hider.x), intensity });
     for (const seeker of this.seekers()) {
       if (seeker.id !== actor.id && distance(seeker, event) <= event.radius) {
         // O erro cresce com a distância. Guardamos uma estimativa, nunca a entidade oculta.
@@ -185,8 +188,7 @@ export class Game {
   }
   updateActor(actor, dt, command = {}) {
     if (actor.captured) return;
-    for (const key of Object.keys(actor.cooldowns)) actor.cooldowns[key] = Math.max(0, actor.cooldowns[key] - dt);
-    for (const key of ['invulnerable', 'exhaustion', 'gasp', 'stunned', 'revealed', 'regenWait']) actor[key] = Math.max(0, actor[key] - dt);
+    advanceActorTimers(actor, dt);
     actor.noise = Math.max(0, actor.noise - dt * 0.5);
     actor.moving = false; actor.sprinting = false;
     if (actor.role === 'hider' && this.phase === 'active') { actor.survived += dt; actor.score += dt * 0.15; }
@@ -218,17 +220,9 @@ export class Game {
       }
       if (actor.action) { actor.action.left -= dt; if (actor.action.left <= 0) this.completeAction(actor); }
     }
-    if (movingInput && !actor.hiding && !actor.action) {
-      actor.moving = true;
-      if (!Number.isFinite(command.angle)) actor.angle = Math.atan2(command.y, command.x);
-      const seeker = actor.role === 'seeker';
-      if (seeker && command.sprint && actor.cooldowns.sprint <= 0 && actor.sprintLeft <= 0 && actor.stamina > 30) { actor.sprintLeft = B.seekerSprintDuration; actor.cooldowns.sprint = B.seekerSprintCooldown + B.seekerSprintDuration; }
-      const sprint = !actor.crouched && actor.exhaustion <= 0 && actor.stamina > 0 && (seeker ? actor.sprintLeft > 0 : command.sprint);
-      actor.sprinting = !!sprint; let speed = (seeker ? B.seekerSpeed : B.hiderSpeed) * this.speedScale;
-      if (sprint) { speed *= seeker ? B.seekerSprintMultiplier : B.sprintMultiplier; actor.stamina -= (seeker ? B.seekerDrain : B.sprintDrain) * dt; actor.regenWait = B.regenDelay; }
-      if (actor.crouched) speed *= B.crouchMultiplier;
-      if (actor.invulnerable > 0 && !seeker) speed *= 1.22;
-      this.map.move(actor, (command.x || 0) * speed * dt, (command.y || 0) * speed * dt);
+    const motion = stepLocomotion(this.map, actor, command, dt, this);
+    if (actor.moving) {
+      const seeker = actor.role === 'seeker', sprint = actor.sprinting;
       actor.footTimer -= dt;
       if (actor.footTimer <= 0) {
         actor.footTimer = sprint ? 0.3 : 0.5;
@@ -237,9 +231,7 @@ export class Game {
         else if (!actor.crouched) this.noise(actor, 0.12, 'Passos leves');
       }
     }
-    actor.sprintLeft = Math.max(0, actor.sprintLeft - dt);
-    if (actor.stamina <= 0 && actor.sprinting) { actor.stamina = 0; actor.exhaustion = B.exhaustionDuration; actor.gasp = B.gaspDuration; actor.sprintLeft = 0; this.noise(actor, 1, 'Stamina esgotada!'); }
-    if (!actor.sprinting && actor.regenWait <= 0) actor.stamina = Math.min(this.staminaMax, actor.stamina + B.staminaRegen * dt);
+    if (motion.exhausted) this.noise(actor, 1, 'Stamina esgotada!');
     if (actor.role === 'hider') {
       const threats = this.seekers().filter(s => distance(actor, s) < B.tile * 5 && this.map.lineOfSight(actor, s));
       const watched = threats.some(s => this.visible(s, actor));
@@ -261,7 +253,7 @@ export class Game {
     if (t.step >= 5) { t.completed = true; this.prepLeft = 5; this.emit('tutorialComplete', 'Pronto! A busca começa em 5 segundos.', p); }
   }
   skipTutorial() { if (this.tutorial && !this.tutorial.completed) { this.tutorial.completed = true; this.prepLeft = 5; this.emit('tutorialSkipped', 'Tutorial encerrado. A busca vai começar.', this.player); } }
-  update(dt, command = {}) {
+  update(dt, command = {}, commands = null) {
     if (this.phase === 'finished') return;
     this.tick++; this.elapsed += dt; this.map.update(dt);
     if (this.phase === 'preparation') {
@@ -276,12 +268,15 @@ export class Game {
         this.emit('start', 'Prontos ou não, lá vou eu!');
       }
     } else this.remaining = Math.max(0, this.remaining - dt);
-    this.updateActor(this.player, dt, command);
-    for (const actor of this.actors) if (!actor.human) this.updateActor(actor, dt, botCommand(this, actor, dt));
+    this.updateActor(this.player, dt, commands?.get(this.player.id) ?? command);
+    for (const actor of this.actors) if (actor.id !== this.player.id) {
+      if (commands) this.updateActor(actor, dt, commands.get(actor.id) || {});
+      else if (!actor.human) this.updateActor(actor, dt, botCommand(this, actor, dt));
+    }
     this.updateTutorial(command);
     for (const seeker of this.seekers()) {
-      if (this.phase !== 'active' || seeker.stunned > 0 || seeker.action) { seeker.warning = 0; continue; }
-      const target = this.hiders().find(h => !h.hiding && h.invulnerable <= 0 && this.visible(seeker, h) && distance(seeker, h) < B.tagRange);
+      if (this.phase !== 'active' || seeker.offline || seeker.stunned > 0 || seeker.action) { seeker.warning = 0; continue; }
+      const target = this.hiders().find(h => !h.hiding && h.invulnerable <= 0 && ((this.visible(seeker, h) && distance(seeker, h) < B.tagRange) || this.contactResolver?.(seeker, h)));
       if (target) {
         if (seeker.warningTarget !== target.id) { seeker.warningTarget = target.id; seeker.warning = 0; this.emit('warning', 'O procurador está prestes a tocar você!', target); }
         seeker.warning += dt;
@@ -310,10 +305,13 @@ export class Game {
   finish(team, reason, winnerId = null) {
     if (this.result) return;
     this.phase = 'finished';
-    const p = this.player, won = team === 'last' ? p.id === winnerId : team === 'hiders' ? p.originalRole === 'hider' && !p.captured && p.role === 'hider' : p.originalRole === 'seeker';
+    this.result = this.resultFor(this.player, team, reason, winnerId);
+    this.emit(this.result.won ? 'win' : 'lose', reason, this.player);
+  }
+  resultFor(p, team = this.result?.team, reason = this.result?.reason, winnerId = this.result?.winnerId) {
+    const won = team === 'last' ? p.id === winnerId : team === 'hiders' ? p.originalRole === 'hider' && !p.captured && p.role === 'hider' : p.originalRole === 'seeker';
     const xp = Math.floor(25 + p.survived * 0.5 + p.objectives * 50 + p.distractions * 8 + p.tags * 35 + (won ? 100 : 0));
-    this.result = { team, reason, winnerId, won, xp, role: p.originalRole, survived: p.survived, score: Math.round(p.score), captures: p.tags, objectives: p.objectives, distractions: p.distractions };
-    this.emit(won ? 'win' : 'lose', reason, p);
+    return { team, reason, winnerId, won, xp, role: p.originalRole, survived: p.survived, score: Math.round(p.score), captures: p.tags, objectives: p.objectives, distractions: p.distractions };
   }
   prompt(actor = this.player) {
     if (actor.captured) return 'Você foi encontrado. Acompanhe a rodada ou volte ao menu.';

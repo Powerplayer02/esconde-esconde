@@ -4,7 +4,7 @@
 
 `main.js` controla o acumulador de passos de 1/60s, o ciclo de telas e a tradução dos eventos para áudio e legendas. `Input` converte teclado, mouse, toque e remapeamento no mesmo formato de comando. O desenho não altera a simulação.
 
-`LocalSession` é a fronteira para uma futura sessão remota: `sendCommand(playerId, command)`, `tick(dt)`, `snapshot()` e `close()`. Na fase 2, um servidor Node.js deve executar `Game` em 60Hz, validar frequência/ações, atribuir IDs, sincronizar ticks e emitir snapshots filtrados pela percepção do receptor. Socket.io será somente transporte; o cliente não decidirá capturas, posições, stamina ou resultados. Não há servidor nem multiplayer implementados nesta entrega.
+`LocalSession` mantém o solo. `RemoteSession` envia comandos, prediz locomoção compartilhada e reconcilia snapshots. O Clássico multiplayer já é executado por `server/game-runtime.js`, com Socket.IO e lobby em `server/rooms.js`. Capturas, interações, timers e resultados são autoritativos, e os snapshots respeitam a percepção do receptor. Os outros modos continuam no solo. O protocolo, limites, reconexão e testes estão em [MULTIPLAYER.md](MULTIPLAYER.md).
 
 ## Percepção dos bots
 

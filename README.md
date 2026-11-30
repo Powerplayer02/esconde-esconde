@@ -1,8 +1,21 @@
 # Esconde-Esconde
 
-Um jogo completo de esconde-esconde para navegador, em português, com visão de cima, mapas desenhados em Canvas 2D, seis modos e bots. O projeto ocupa esta pasta independente e não utiliza arquivos dos outros jogos do workspace.
+Um jogo completo de esconde-esconde para navegador, em português, com visão de cima, mapas desenhados em Canvas 2D, seis modos solo com bots e Clássico multiplayer autoritativo. O projeto ocupa esta pasta independente e não utiliza arquivos dos outros jogos do workspace.
 
 **Jogar online:** https://powerplayer02.github.io/esconde-esconde/
+
+
+## Jogar com amigos
+
+Clique em **Jogar com amigos**, escolha seu nome e **Criar sala**. Compartilhe o código de quatro caracteres ou o link de convite. As outras pessoas entram, marcam **Estou pronto**, e o anfitrião inicia a partida. O procurador pode ser sorteado ou escolhido na sala. A rede aceita 2–5 participantes e até dois espectadores.
+
+O servidor simula a partida a 60Hz e envia snapshots individuais a 20Hz. O cliente envia comandos, nunca posições. Há predição de movimento, reconciliação, interpolação dos adversários, filtragem de escondidos, transferência de anfitrião e reconexão durante 30s. Recarregar a mesma aba recupera a sessão. Os outros cinco modos continuam disponíveis no solo.
+
+Para rodar o multiplayer localmente, instale as dependências com `pnpm install` (ou `npm install`), execute `node tools/build.mjs` e `node server/index.js`, e abra **http://localhost:3000** em duas abas. `iniciar-multiplayer.bat` também inicia o servidor após a instalação. O solo estático continua funcionando sem instalar pacotes.
+
+Esc e perda de foco marcam AFK: **a rodada online continua**. Quem é encontrado pode acompanhar a visão do procurador. Os resultados permanecem por 30s antes de o anfitrião preparar outra rodada. O servidor guarda salas apenas na memória; reiniciar ou suspender o serviço encerra as sessões.
+
+Veja [o protocolo e os limites da entrega](docs/MULTIPLAYER.md). O cliente Socket.IO está incluído localmente; veja [créditos e licença do componente](THIRD_PARTY.md).
 
 ## Jogar no computador
 
@@ -12,7 +25,7 @@ No Windows, execute `iniciar.bat`. Ou, com Node.js 20 ou superior instalado:
 node tools/serve.mjs
 ```
 
-Abra **http://localhost:4173**. O jogo não exige instalação de pacotes. Se seu Node inclui npm, `npm start` é equivalente. Outra opção é `python -m http.server 4173 --bind 127.0.0.1`.
+Abra **http://localhost:4173**. O jogo solo não exige instalação de pacotes. Se seu Node inclui npm, `npm start` é equivalente. Outra opção é `python -m http.server 4173 --bind 127.0.0.1`.
 
 Não abra o HTML diretamente com `file://`: os módulos ES6 e os mapas JSON precisam de HTTP. Todos os recursos são locais; não há fontes, imagens, áudio, bibliotecas ou CDNs externos no núcleo. A versão online também funciona no celular.
 
@@ -79,15 +92,20 @@ O loop usa acumulador a 60Hz e limita saltos de tempo a 250ms. O desenho é inde
 
 ## Verificar
 
+Instale as dependências antes de executar os testes de rede.
+
 ```sh
-node --test tests/game.test.js
+node --test tests/*.test.js
+node tools/check.mjs
+node tools/build.mjs
 node tools/playtest.mjs 60
+node tools/loadtest.mjs --rooms=20 --seconds=60
 ```
 
 `npm test` e `npm run playtest` também funcionam quando npm estiver disponível. Os testes verificam regras, conectividade dos mapas, percepção e encerramento dos seis modos. As simulações usam sementes fixas e produzem `playtest-results.json` (ignorado pelo Git). O relatório observado e suas limitações estão em [docs/BALANCEAMENTO.md](docs/BALANCEAMENTO.md).
 
 ## Publicar
 
-O workflow em `.github/workflows/pages.yml` executa os testes, empacota apenas `index.html`, CSS, `src`, `maps` e `assets`, e publica no GitHub Pages. Não há build ou dependências de execução. Veja [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
+O workflow em `.github/workflows/pages.yml` instala dependências fixadas, verifica sintaxe, executa testes, prepara `dist/` com o cliente Socket.IO local e publica no GitHub Pages. O servidor Node é publicado separadamente no Render. Veja [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
 
-Multiplayer online é uma fase futura e não está implementado. A interface de comandos/snapshots está pronta para receber um adaptador com servidor autoritativo; veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+O Clássico multiplayer já usa servidor autoritativo e lobby com reconexão. Os demais modos de rede ficam para uma próxima etapa; veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

@@ -3,4 +3,8 @@ node_modules/
 captures/
 playtest-results.json
 *.log
+dist/
+.env
+.env.local
+loadtest-results.json
 .DS_Store

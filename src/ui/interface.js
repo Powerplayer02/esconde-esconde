@@ -84,13 +84,13 @@ export class Interface {
   showMenu(){for(const d of document.querySelectorAll('dialog[open]'))d.close();$('menu').hidden=false;$('hud').hidden=true;document.body.classList.remove('playing','seeker','captured');this.refreshProfile();}
   showGame(){for(const d of document.querySelectorAll('dialog[open]'))d.close();$('menu').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');this.lastRole=null;this.lastTutorial=-1;this.queued={};$('subtitle').textContent='';}
   takeCommands(){const q=this.queued;this.queued={};return q;}
-  pause(){if(!$('pause-dialog').open)$('pause-dialog').showModal();}
+  pause(network=false){const dialog=$('pause-dialog');dialog.querySelector('h2').textContent=network?'A rodada continua.':'Um instante de silêncio.';dialog.querySelector('p:not(.eyebrow)').textContent=network?'Você está AFK. Seus comandos ficam parados, mas a partida continua para todos.':'A partida está pausada.';if(!dialog.open)dialog.showModal();}
   subtitle(text,seconds=3){if(!this.profile.settings.subtitles)return;$('subtitle').textContent=text;this.subtitleLeft=seconds;}
   hear(event,player){this.soundLeft=2.5;this.soundAngle=event.angle;$('sound-compass').hidden=false;$('sound-label').textContent=event.text;}
   update(game,dt){
     const p=game.player,role=p.role;
     if(role!==this.lastRole){
-      this.lastRole=role;document.body.classList.toggle('seeker',role==='seeker');$('role-name').textContent=role==='seeker'?'Procurador':'Escondido';$('role-symbol').textContent=role==='seeker'?'◎':'◈';
+      this.lastRole=role;document.body.classList.toggle('seeker',role==='seeker');$('role-name').textContent=(game.readOnly?'Assistindo · ':'')+(role==='seeker'?'Procurador':'Escondido');$('role-symbol').textContent=role==='seeker'?'◎':'◈';
       const abilities=role==='hider'?[['primary','◌','Distração','distraction'],['lights','ϟ','Apagar luz','lights'],['trap','⋈','Armadilha','trap']]:[['primary','◎','Instinto','instinct'],['lights','☼','Lanterna','flashlight']];
       $('ability-dock').innerHTML=abilities.map(([action,icon,name,key])=>`<button class="ability-button" data-ability="${action}" data-cooldown="${key}" aria-label="${name}" ${!game.abilities?'disabled':''}><kbd>${keyLabel(this.input.bindings[action])}</kbd><strong>${icon}</strong><span>${name}</span><small></small><span class="cooldown" hidden></span></button>`).join('');
       $('round-map').textContent=`${game.map.data.short} · ${game.mode.name}`;
@@ -99,17 +99,18 @@ export class Interface {
     document.body.classList.toggle('captured',p.captured);
     $('phase-label').textContent=game.phase==='preparation'?'BUSCA COMEÇA EM':p.captured?'ACOMPANHANDO A RODADA':'TEMPO RESTANTE';
     $('clock').textContent=clockText(game.phase==='preparation'?game.prepLeft:game.remaining);
-    $('remaining-count').textContent=`${game.hiders().length} escondido${game.hiders().length!==1?'s':''}`;
+    const remaining=game.remainingHiders??game.hiders().length;
+    $('remaining-count').textContent=`${remaining} escondido${remaining!==1?'s':''}`;
     $('counting').hidden=!(role==='seeker'&&game.phase==='preparation');$('counting-number').textContent=Math.ceil(game.prepLeft);
     for(const [name,value,max] of [['stamina',p.stamina,game.staminaMax],['fear',p.fear,100],['breath',p.breath,100]]){$(`${name}-value`).textContent=Math.ceil(value);$(`${name}-fill`).style.width=`${value/max*100}%`;}
     $('noise-value').textContent=p.noise>.65?'ALTO':p.noise>.25?'MÉDIO':'SILENCIOSO';$('noise-bars').style.opacity=.25+p.noise*.75;
-    $('interaction-prompt').textContent=role==='seeker'&&game.phase==='preparation'?'':game.prompt();
+    $('interaction-prompt').textContent=game.readOnly?'Você está assistindo pela visão do procurador.':role==='seeker'&&game.phase==='preparation'?'':game.prompt();
     $('interaction-prompt').hidden=role==='seeker'&&game.phase==='preparation';
     $('action-progress').hidden=!p.action;
     if(p.action){$('action-name').textContent=p.action.label;$('action-fill').style.width=`${(1-p.action.left/p.action.duration)*100}%`;}
     const obj=game.activeObjective();$('objective-banner').hidden=game.options.mode!=='hunt';
     if(game.options.mode==='hunt')$('objective-banner').textContent=obj?`OBJETIVO ${obj.id+1}/3 · ${obj.name} ${Math.round(obj.progress/B.objectiveTime*100)}%`:'PORTÃO ABERTO';
-    for(const button of $('ability-dock').children){const key=button.dataset.cooldown,cooldown=p.cooldowns[key]||0,charges=p.charges[key],overlay=button.querySelector('.cooldown');overlay.hidden=cooldown<=0;overlay.textContent=`${Math.ceil(cooldown)}s`;button.querySelector('small').textContent=charges!==undefined?`×${charges}`:key==='flashlight'?(p.flashlight?'ON':'OFF'):'';button.disabled=!game.abilities||p.captured||cooldown>0||charges===0;}
+    for(const button of $('ability-dock').children){const key=button.dataset.cooldown,cooldown=p.cooldowns[key]||0,charges=p.charges[key],overlay=button.querySelector('.cooldown');overlay.hidden=cooldown<=0;overlay.textContent=`${Math.ceil(cooldown)}s`;button.querySelector('small').textContent=charges!==undefined?`×${charges}`:key==='flashlight'?(p.flashlight?'ON':'OFF'):'';button.disabled=!!game.readOnly||!game.abilities||p.captured||cooldown>0||charges===0;}
     this.subtitleLeft-=dt;if(this.subtitleLeft<=0)$('subtitle').textContent='';
     this.soundLeft-=dt;if(this.soundLeft<=0)$('sound-compass').hidden=true;
     else $('sound-direction').style.transform=`rotate(${(this.soundAngle-p.angle)*180/Math.PI}deg)`;

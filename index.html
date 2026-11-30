@@ -8,6 +8,7 @@
   <title>Esconde-Esconde — Quem se esconde, escapa.</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./src/ui/online.css">
 </head>
 <body>
   <canvas id="world" aria-label="Mapa do jogo de esconde-esconde"></canvas>
@@ -33,6 +34,7 @@
         <div class="setup-row"><fieldset class="role-field"><legend>Seu papel</legend><div class="segmented"><button class="selected" data-role="hider" aria-pressed="true">◈ Escondido</button><button data-role="seeker" aria-pressed="false">◎ Procurador</button></div></fieldset><label class="difficulty-label">Dificuldade<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select></label></div>
         <div id="custom-panel" class="custom-panel" hidden></div>
         <button id="start-game" class="primary-button"><span>Começar partida</span><span class="button-hint">ENTER</span></button>
+        <button id="online-open" class="secondary-button">Jogar com amigos</button>
         <p class="setup-note">Sem downloads. Sem cadastro. Só não faça barulho.</p>
       </section>
     </div>
@@ -40,6 +42,7 @@
   </main>
 
   <section id="hud" hidden aria-label="Controles e informações da partida">
+    <output id="network-badge" class="online-network-badge" hidden></output>
     <output id="debug-info" hidden></output>
     <header class="hud-top"><div class="round-identity"><span id="role-symbol">◈</span><div><strong id="role-name">Escondido</strong><small id="round-map">Casa · Clássico</small></div></div><div class="round-clock"><span id="phase-label">BUSCA COMEÇA EM</span><strong id="clock">00:30</strong></div><div class="round-status"><span id="remaining-count">5 escondidos</span><button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)">Ⅱ</button></div></header>
     <div id="tutorial-banner" class="tutorial-banner" hidden><span class="eyebrow">SEU PRIMEIRO ESCONDERIJO <b id="tutorial-counter">1 / 5</b></span><strong id="tutorial-title"></strong><span id="tutorial-description"></span><button id="tutorial-skip" class="text-button">Pular tutorial</button></div>
@@ -54,6 +57,7 @@
   </section>
 
   <dialog id="pause-dialog" class="modal"><div class="modal-inner"><p class="eyebrow">PODE RESPIRAR</p><h2>Um instante de silêncio.</h2><p>A partida está pausada.</p><button id="resume-game" class="primary-button">Continuar partida</button><button id="pause-settings" class="secondary-button">Configurações</button><button id="leave-game" class="text-button">Voltar ao início</button></div></dialog>
+  <dialog id="online-dialog" class="modal lobby-modal" aria-label="Sala multiplayer"></dialog>
   <dialog id="result-dialog" class="modal result-modal"><div class="modal-inner"><span id="result-icon" class="result-icon">◈</span><p id="result-kicker" class="eyebrow">RODADA ENCERRADA</p><h2 id="result-title">Você escapou.</h2><p id="result-reason"></p><div id="result-stats" class="result-stats"></div><div class="xp-reward"><span>EXPERIÊNCIA CONQUISTADA</span><strong id="result-xp">+100 XP</strong></div><p id="skin-unlock" hidden></p><button id="play-again" class="primary-button">Jogar de novo</button><button id="result-menu" class="text-button">Voltar ao início</button></div></dialog>
   <dialog id="settings-dialog" class="modal settings-modal"><div class="modal-inner"><div class="dialog-heading"><div><p class="eyebrow">DO SEU JEITO</p><h2>Configurações</h2></div><button class="icon-button close-dialog" aria-label="Fechar configurações">×</button></div><div id="settings-options"></div><h3>Seu visual</h3><div id="skin-options" class="skin-options"></div><h3>Teclado</h3><p class="muted">Clique em uma tecla para remapear. Esc cancela. As setas também movem.</p><div id="keybindings" class="keybindings"></div><button id="reset-bindings" class="text-button">Restaurar teclas padrão</button><p id="storage-notice" class="muted" hidden>O navegador não permitiu salvar. Suas escolhas valem nesta sessão.</p></div></dialog>
   <dialog id="rules-dialog" class="modal rules-modal"><div class="modal-inner"><div class="dialog-heading"><div><p class="eyebrow">LEIA ANTES DE FAZER BARULHO</p><h2>Manual de sobrevivência</h2></div><button class="icon-button close-dialog" aria-label="Fechar manual">×</button></div><div id="rules-content"></div></div></dialog>
