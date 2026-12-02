@@ -177,6 +177,8 @@ export class Game {
       hider.role = 'seeker'; hider.hits = 0; hider.stunned = 2; hider.invulnerable = 2; hider.path = []; hider.goal = null; hider.memory = null;
       this.emit('infection', 'A infecção se espalhou. Agora você procura!', hider);
     } else { hider.captured = true; hider.score += Math.floor(hider.survived); }
+    // No solo, a captura do jogador encerra sua rodada mesmo que restem bots.
+    if (!this.options.players && hider === this.player && hider.human) this.finish('seekers', 'Você foi encontrado. Tente outro esconderijo na próxima rodada.');
   }
   tag(seeker, hider) {
     hider.hits++; hider.invulnerable = B.invulnerability; hider.escapes++;
@@ -269,9 +271,11 @@ export class Game {
       }
     } else this.remaining = Math.max(0, this.remaining - dt);
     this.updateActor(this.player, dt, commands?.get(this.player.id) ?? command);
+    if (this.phase === 'finished') return;
     for (const actor of this.actors) if (actor.id !== this.player.id) {
       if (commands) this.updateActor(actor, dt, commands.get(actor.id) || {});
       else if (!actor.human) this.updateActor(actor, dt, botCommand(this, actor, dt));
+      if (this.phase === 'finished') return;
     }
     this.updateTutorial(command);
     for (const seeker of this.seekers()) {
@@ -280,7 +284,7 @@ export class Game {
       if (target) {
         if (seeker.warningTarget !== target.id) { seeker.warningTarget = target.id; seeker.warning = 0; this.emit('warning', 'O procurador está prestes a tocar você!', target); }
         seeker.warning += dt;
-        if (seeker.warning >= B.reactionWindow) { this.tag(seeker, target); seeker.warning = 0; seeker.warningTarget = null; }
+        if (seeker.warning >= B.reactionWindow) { this.tag(seeker, target); seeker.warning = 0; seeker.warningTarget = null; if (this.phase === 'finished') return; }
       } else { seeker.warning = 0; seeker.warningTarget = null; }
     }
     for (const trap of this.traps) {

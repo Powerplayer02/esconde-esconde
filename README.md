@@ -40,7 +40,7 @@ Não abra o HTML diretamente com `file://`: os módulos ES6 e os mapas JSON prec
 | Relâmpago | 1 procurador × 2 escondidos | Rodada de 90s incluindo 10s de preparação, um toque, arena menor e recargas 35% mais curtas. |
 | Personalizado | 6 participantes | 1–3 procuradores, velocidade, stamina, duração, esconderijos e habilidades configuráveis. Preset salvo no navegador. |
 
-O jogador ocupa uma das vagas; o restante é controlado por bots. Em Último sobrevivente, o papel é sorteado. O tutorial congela a preparação até você terminar os cinco passos ou escolher pular; depois inicia uma contagem de 5s.
+O jogador ocupa uma das vagas; o restante é controlado por bots. No solo, ser capturado encerra imediatamente sua partida, mesmo quando ainda há bots escondidos. Em Último sobrevivente, o papel é sorteado. O tutorial congela a preparação até você terminar os cinco passos ou escolher pular; depois inicia uma contagem de 5s.
 
 ## Controles
 
@@ -59,7 +59,7 @@ O jogador ocupa uma das vagas; o restante é controlado por bots. Em Último sob
 | Pausa | Esc |
 | Hitboxes, ruídos e estados/rotas da IA | F3 |
 
-Use o mouse para orientar o personagem; sem mouse, a direção do movimento orienta a visão. No celular, use o direcional e os botões de toque. As três habilidades também são botões clicáveis. A entrada/saída de esconderijos leva tempo; mover-se cancela tarefas e outras interações, mas a saída de um esconderijo precisa terminar.
+Use o mouse para orientar o personagem; sem mouse, a direção do movimento orienta a visão. No celular, arraste o direcional à esquerda para andar e mantenha Correr pressionado para acelerar. O procurador também tem o direcional Olhar, à direita. Agachar alterna com um toque; Fôlego funciona enquanto pressionado. A interface se ajusta ao modo retrato ou paisagem e às áreas seguras da tela. Os controles de toque são detectados automaticamente e podem ser ativados em Configurações → Controles. As três habilidades também são botões clicáveis. A entrada/saída de esconderijos leva tempo; mover-se cancela tarefas e outras interações, mas a saída de um esconderijo precisa terminar.
 
 ## Mecânicas
 

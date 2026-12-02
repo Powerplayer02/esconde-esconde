@@ -69,7 +69,7 @@ async function boot() {
     } else waiting();
   }
   const ui = new Interface(maps, profile, input, {
-    start, suspend, resume, settings: settings => { audio.enabled = settings.sound; },
+    start, suspend, resume, settings: settings => { audio.enabled = settings.sound; input.setTouchMode(settings.touchControls); },
     pause: () => { if (inMenu || game.phase === 'finished') return; suspend(); ui.pause(isRemote()); },
     map: id => { showcase = makeShowcase(id); }, skipTutorial: () => game?.skipTutorial(),
     again: () => isRemote() ? online.showRoom() : start({ ...lastOptions, tutorial: false }), menu: leaveGame,

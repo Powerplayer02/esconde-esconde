@@ -46,7 +46,42 @@ test('sair de um esconderijo demora e deixa o personagem exposto',()=>{
   advance(g,h.enter+.05);assert.equal(p.hiding?.id,h.id);g.interact(p);assert.equal(p.hiding?.id,h.id);advance(g,h.exit+.05);assert.equal(p.hiding,null);
 });
 test('infecção converte o capturado em procurador sem remover o personagem',()=>{
-  const g=make({mode:'infection'}),h=g.player,s=g.seekers()[0];g.capture(h,s);assert.equal(h.role,'seeker');assert.equal(h.captured,false);assert.equal(h.stunned,2);
+  const g=make({mode:'infection'}),h=g.hiders().find(a=>!a.human),s=g.seekers()[0];g.capture(h,s);assert.equal(h.role,'seeker');assert.equal(h.captured,false);assert.equal(h.stunned,2);assert.equal(g.result,null);
+});
+
+test('a revista do jogador encerra o solo imediatamente mesmo com outros escondidos',()=>{
+  const g=make(),p=g.player,s=g.seekers()[0],hide=g.map.hideouts[0];g.phase='active';
+  Object.assign(p,{x:hide.x,y:hide.y,hiding:hide});hide.occupants.add(p.id);Object.assign(s,{x:hide.x+24,y:hide.y});
+  g.interact(s);assert.equal(s.action.kind,'search');g.completeAction(s);
+  assert.ok(g.hiders().length>0);assert.equal(p.captured,true);assert.equal(g.phase,'finished');assert.equal(g.result.won,false);
+  const tick=g.tick,time=g.remaining,result=g.result;advance(g,2);
+  assert.equal(g.tick,tick);assert.equal(g.remaining,time);assert.equal(g.result,result);
+});
+
+test('o primeiro toque permite fugir e a captura por segundo toque encerra o solo',()=>{
+  const g=make(),p=g.player,s=g.seekers()[0];g.phase='active';g.actors.forEach(a=>a.human=true);
+  const commands=new Map(g.actors.map(a=>[a.id,{}]));
+  const step=seconds=>{for(let i=0;i<Math.round(seconds/B.step);i++)g.update(B.step,{},commands);};
+  Object.assign(s,g.map.toWorld({x:4,y:4}));Object.assign(p,{x:s.x+20,y:s.y});s.angle=0;
+  step(.85);assert.equal(p.hits,1);assert.equal(g.result,null);
+  Object.assign(p,{x:s.x+20,y:s.y});step(1);assert.equal(p.hits,1);assert.equal(g.result,null);
+  step(2);assert.equal(p.captured,true);assert.equal(g.phase,'finished');assert.equal(g.result.won,false);
+});
+
+test('capturar um bot não encerra a partida enquanto outro escondido continua',()=>{
+  const g=make({role:'seeker'});g.phase='active';g.capture(g.hiders()[0],g.player);
+  assert.ok(g.hiders().length>0);assert.equal(g.result,null);assert.equal(g.phase,'active');
+});
+
+test('no multiplayer a captura de um participante mantém os demais na rodada',()=>{
+  const g=make({players:[{id:'a',role:'hider'},{id:'b',role:'seeker'},{id:'c',role:'hider'}]});g.phase='active';
+  g.capture(g.player,g.seekers()[0]);g.update(B.step);
+  assert.equal(g.player.captured,true);assert.equal(g.phase,'active');assert.equal(g.result,null);
+});
+
+test('ser encontrado também encerra o solo no modo Infecção',()=>{
+  const g=make({mode:'infection'});g.capture(g.player,g.seekers()[0]);
+  assert.equal(g.phase,'finished');assert.equal(g.result.won,false);assert.ok(g.hiders().length>0);
 });
 test('Caçada exige três tarefas em sequência e conclui a rodada',()=>{
   const g=make({mode:'hunt'});g.phase='active';
