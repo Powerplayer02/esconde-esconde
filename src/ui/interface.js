@@ -1,3 +1,4 @@
+import { THEME } from './theme.js';
 import { MODES, MODE_BOTS, BALANCE as B } from '../config/balance.js';
 import { ACTION_NAMES, DEFAULT_BINDINGS, keyLabel } from '../core/input.js';
 import { saveProfile, SKINS } from '../core/storage.js';
@@ -34,9 +35,12 @@ export class Interface {
     $('custom-panel').hidden=this.selection.mode!=='custom';
   }
   buildSettings(){
-    const labels={sound:'Sons do jogo',subtitles:'Legendas de sons importantes',reduceMotion:'Reduzir tremor e efeitos',colorblind:'Símbolos e padrões para daltonismo'};
+    const labels={sound:'Sons do jogo',subtitles:'Legendas de sons importantes',reduceMotion:'Reduzir tremor e efeitos',colorblind:'Símbolos e padrões para daltonismo',effects:'Bloom e acabamento WebGL'};
     $('settings-options').innerHTML=Object.entries(labels).map(([key,label])=>`<label class="setting-row">${label}<input type="checkbox" data-setting="${key}" ${this.profile.settings[key]?'checked':''}></label>`).join('')+`<label class="setting-row">Controles<select data-setting="touchControls" aria-label="Modo dos controles"><option value="auto">Automático</option><option value="touch">Toque / celular</option><option value="keyboard">Teclado e mouse</option></select></label>`;
     $('settings-options').querySelector('[data-setting="touchControls"]').value=this.profile.settings.touchControls||'auto';
+    $('settings-options').insertAdjacentHTML('beforeend',`<label class="setting-row">Escala da interface<select data-setting="uiScale" aria-label="Escala da interface">${[80,90,100,110,120,130,140].map(n=>`<option value="${n}">${n}%</option>`).join('')}</select></label><label class="setting-row">Sensibilidade do direcional<select data-setting="touchSensitivity" aria-label="Sensibilidade do direcional"><option value="0.75">Suave</option><option value="1">Padrão</option><option value="1.25">Rápida</option></select></label>`);
+    $('settings-options').querySelector('[data-setting="uiScale"]').value=this.profile.settings.uiScale;
+    $('settings-options').querySelector('[data-setting="touchSensitivity"]').value=this.profile.settings.touchSensitivity;
     this.buildSkins();this.buildBindings();this.applySettings();
   }
   buildSkins(){
@@ -45,13 +49,14 @@ export class Interface {
   buildBindings(){
     $('keybindings').innerHTML=Object.entries(ACTION_NAMES).map(([id,label])=>`<div class="keybinding"><span>${label}</span><button data-binding="${id}" title="Alterar tecla: ${label}">${keyLabel(this.input.bindings[id])}</button></div>`).join('');
   }
-  applySettings(){document.body.classList.toggle('colorblind',this.profile.settings.colorblind);this.callbacks.settings?.(this.profile.settings);}
+  applySettings(){document.body.classList.toggle('colorblind',this.profile.settings.colorblind);document.body.classList.toggle('reduced-motion',this.profile.settings.reduceMotion);document.documentElement.style.setProperty('--ui-scale',Math.min(1.4,Math.max(.8,Number(this.profile.settings.uiScale)/100)));this.callbacks.settings?.(this.profile.settings);}
   bind(){
     $('mode-grid').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){this.selection.mode=b.dataset.mode;this.updateSelection();}});
     $('map-grid').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(b){this.selection.map=b.dataset.map;this.updateSelection();this.callbacks.map(b.dataset.map);}});
     document.querySelector('.segmented').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(b){this.selection.role=b.dataset.role;this.updateSelection();}});
     $('difficulty').addEventListener('change',e=>this.selection.difficulty=e.target.value);
     $('custom-panel').addEventListener('input',e=>{const key=e.target.dataset.custom;if(!key)return;this.profile.custom[key]=e.target.type==='checkbox'?e.target.checked:Number(e.target.value);const out=$(`custom-${key}-value`);if(out)out.textContent=e.target.value+e.target.dataset.suffix;this.save();});
+    $('quick-play').addEventListener('click',()=>this.callbacks.start({...this.selection,mode:'classic',role:'hider',bots:3,tutorial:false}));
     $('start-game').addEventListener('click',()=>this.callbacks.start({...this.selection,custom:{...this.profile.custom}}));
     $('tutorial-start').addEventListener('click',()=>this.callbacks.start({...this.selection,mode:'classic',role:'hider',bots:MODE_BOTS.classic,tutorial:true}));
     $('tutorial-skip').addEventListener('click',()=>this.callbacks.skipTutorial());
@@ -91,8 +96,8 @@ export class Interface {
   update(game,dt){
     const p=game.player,role=p.role;
     if(role!==this.lastRole){
-      this.lastRole=role;document.body.classList.toggle('seeker',role==='seeker');$('role-name').textContent=(game.readOnly?'Assistindo · ':'')+(role==='seeker'?'Procurador':'Escondido');$('role-symbol').textContent=role==='seeker'?'◎':'◈';
-      const abilities=role==='hider'?[['primary','◌','Distração','distraction'],['lights','ϟ','Apagar luz','lights'],['trap','⋈','Armadilha','trap']]:[['primary','◎','Instinto','instinct'],['lights','☼','Lanterna','flashlight']];
+      this.lastRole=role;document.body.classList.toggle('seeker',role==='seeker');$('role-name').textContent=(game.readOnly?'Assistindo · ':'')+(role==='seeker'?'Procurador':'Escondido');$('role-symbol').textContent=role==='seeker'?THEME.icons.seeker:THEME.icons.hider;
+      const abilities=role==='hider'?[['primary',THEME.icons.primary,'Distração','distraction'],['lights',THEME.icons.lights,'Luzes','lights'],['trap',THEME.icons.trap,'Armadilha','trap']]:[['primary','◎','Instinto','instinct'],['lights','☼','Lanterna','flashlight']];
       $('ability-dock').innerHTML=abilities.map(([action,icon,name,key])=>`<button class="ability-button" data-ability="${action}" data-cooldown="${key}" aria-label="${name}" ${!game.abilities?'disabled':''}><kbd>${keyLabel(this.input.bindings[action])}</kbd><strong>${icon}</strong><span>${name}</span><small></small><span class="cooldown" hidden></span></button>`).join('');
       $('round-map').textContent=`${game.map.data.short} · ${game.mode.name}`;
       $('movement-tip').innerHTML=role==='hider'?`<kbd>${keyLabel(this.input.bindings.crouch)}</kbd> agachar <kbd>${keyLabel(this.input.bindings.breath)}</kbd> fôlego`:'Use o mouse para orientar a visão';
@@ -105,6 +110,9 @@ export class Interface {
     $('remaining-count').textContent=`${remaining} escondido${remaining!==1?'s':''}`;
     $('counting').hidden=!(role==='seeker'&&game.phase==='preparation');$('counting-number').textContent=Math.ceil(game.prepLeft);
     for(const [name,value,max] of [['stamina',p.stamina,game.staminaMax],['fear',p.fear,100],['breath',p.breath,100]]){$(`${name}-value`).textContent=Math.ceil(value);$(`${name}-fill`).style.width=`${value/max*100}%`;}
+    $('noise-top').textContent=`≋ RUÍDO ${Math.max(1,Math.ceil(p.noise*10))}/10 · ${p.noise>.65?'ALTO':p.noise>.25?'MÉDIO':'BAIXO'}`;
+    document.documentElement.style.setProperty('--fear-opacity',this.profile.settings.reduceMotion?'0':String(p.fear/100*.3));
+    $('breath-fill').closest('.meter').hidden=!p.hiding;
     $('noise-value').textContent=p.noise>.65?'ALTO':p.noise>.25?'MÉDIO':'SILENCIOSO';$('noise-bars').style.opacity=.25+p.noise*.75;
     $('interaction-prompt').textContent=game.readOnly?'Você está assistindo pela visão do procurador.':role==='seeker'&&game.phase==='preparation'?'':game.prompt();
     $('interaction-prompt').hidden=role==='seeker'&&game.phase==='preparation';
@@ -114,7 +122,7 @@ export class Interface {
     if(p.action){$('action-name').textContent=p.action.label;$('action-fill').style.width=`${(1-p.action.left/p.action.duration)*100}%`;}
     const obj=game.activeObjective();$('objective-banner').hidden=game.options.mode!=='hunt';
     if(game.options.mode==='hunt')$('objective-banner').textContent=obj?`OBJETIVO ${obj.id+1}/3 · ${obj.name} ${Math.round(obj.progress/B.objectiveTime*100)}%`:'PORTÃO ABERTO';
-    for(const button of $('ability-dock').children){const key=button.dataset.cooldown,cooldown=p.cooldowns[key]||0,charges=p.charges[key],overlay=button.querySelector('.cooldown');overlay.hidden=cooldown<=0;overlay.textContent=`${Math.ceil(cooldown)}s`;button.querySelector('small').textContent=charges!==undefined?`×${charges}`:key==='flashlight'?(p.flashlight?'ON':'OFF'):'';button.disabled=!!game.readOnly||!game.abilities||p.captured||cooldown>0||charges===0;}
+    for(const button of $('ability-dock').children){const key=button.dataset.cooldown,cooldown=p.cooldowns[key]||0,charges=p.charges[key],overlay=button.querySelector('.cooldown');overlay.hidden=cooldown<=0;overlay.textContent=`${Math.ceil(cooldown)}s`;overlay.style.setProperty('--cooldown-angle',`${Math.max(0,Math.min(360,cooldown/(key==='instinct'?45:key==='distraction'?12:key==='trap'?18:25)*360))}deg`);button.querySelector('small').textContent=charges!==undefined?`×${charges}`:key==='flashlight'?(p.flashlight?'ON':'OFF'):'';button.disabled=!!game.readOnly||!game.abilities||p.captured||cooldown>0||charges===0;}
     this.subtitleLeft-=dt;if(this.subtitleLeft<=0)$('subtitle').textContent='';
     this.soundLeft-=dt;if(this.soundLeft<=0)$('sound-compass').hidden=true;
     else $('sound-direction').style.transform=`rotate(${(this.soundAngle-p.angle)*180/Math.PI}deg)`;
@@ -122,8 +130,8 @@ export class Interface {
     const tutorialKey=`${t?.step}:${this.input.touchEnabled}`;
     if(t&&!t.completed&&tutorialKey!==this.lastTutorial){
       this.lastTutorial=tutorialKey;const key=a=>keyLabel(this.input.bindings[a]);
-      const steps=this.input.touchEnabled?[['Dê seus primeiros passos','Arraste o direcional no canto inferior esquerdo para andar. Segure Correr enquanto se move para acelerar.'],['Sem fazer barulho','Toque em Agachar e ande um pouco. Toque novamente para levantar.'],['Encontre seu cantinho','Aproxime-se de um armário, cama ou arbusto. Toque em Esconder para entrar.'],['Segure a respiração','Dentro do esconderijo, mantenha Fôlego pressionado. Solte antes de a barra esvaziar.'],['Engane quem procura','Toque na habilidade Distração. Depois toque em Sair e mude de lugar.']]:[['Dê seus primeiros passos',`Ande com ${key('up')}, ${key('left')}, ${key('down')} e ${key('right')}, setas ou direcional de toque.`],['Sem fazer barulho',`Ative Agachar (${key('crouch')}) e ande um pouco. Você fica lento e silencioso.`],['Encontre seu cantinho',`Aproxime-se de um armário, cama ou arbusto. Use Interagir (${key('interact')}) para se esconder.`],['Segure a respiração',`Dentro do esconderijo, segure Fôlego (${key('breath')}). Solte antes de a barra esvaziar.`],['Engane quem procura',`Use Distração (${key('primary')}) para lançar um objeto. Depois saia com Interagir e mude de lugar.`]];
-      $('tutorial-counter').textContent=`${t.step+1} / 5`;$('tutorial-title').textContent=steps[t.step][0];$('tutorial-description').textContent=steps[t.step][1];
+      const steps=[['Corra até um esconderijo',this.input.touchEnabled?'Use o direcional e segure Correr.':`Use ${key('up')}, ${key('left')}, ${key('down')} e ${key('right')}. Segure ${key('sprint')} para correr.`],['Encontre seu cantinho',this.input.touchEnabled?'Perto de um móvel, toque em Esconder.':`Perto de um móvel, use Interagir (${key('interact')}).`],['Segure a respiração',this.input.touchEnabled?'Mantenha Fôlego pressionado por um instante.':`Dentro do esconderijo, segure Fôlego (${key('breath')}) por um instante.`]];
+      $('tutorial-counter').textContent=`${t.step+1} / 3`;$('tutorial-title').textContent=steps[t.step][0];$('tutorial-description').textContent=steps[t.step][1];
     }
   }
   showResult(result){

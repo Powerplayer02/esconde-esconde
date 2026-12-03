@@ -88,7 +88,7 @@ tools/playtest.mjs           Simulações reproduzíveis entre bots
 docs/                        Arquitetura, balanceamento e publicação
 ```
 
-O loop usa acumulador a 60Hz e limita saltos de tempo a 250ms. O desenho é independente da simulação, usa mapa pré-renderizado e limita a resolução a DPR 2. Uma aba que perde visibilidade pausa a partida. O alvo é 60 FPS; o resultado depende do dispositivo e não equivale a uma garantia em todo hardware.
+O loop usa acumulador a 60Hz e limita saltos de tempo a 250ms. O desenho é independente da simulação, usa mapa pré-renderizado e limita a resolução a DPR 1,25 no celular e 1,5 no desktop. Uma aba que perde visibilidade pausa a partida. O alvo é 60 FPS; o resultado depende do dispositivo e não equivale a uma garantia em todo hardware.
 
 ## Verificar
 
@@ -109,3 +109,9 @@ node tools/loadtest.mjs --rooms=20 --seconds=60
 O workflow em `.github/workflows/pages.yml` instala dependências fixadas, verifica sintaxe, executa testes, prepara `dist/` com o cliente Socket.IO local e publica no GitHub Pages. O servidor Node é publicado separadamente no Render. Veja [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
 
 O Clássico multiplayer já usa servidor autoritativo e lobby com reconexão. Os demais modos de rede ficam para uma próxima etapa; veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Remaster Meia-noite
+
+A capa, paleta menta/azul/ambar, menus e HUD seguem a mesma identidade da adaptacao Roblox. O acabamento usa atlas gerado, lightmap com oclusao e um passe WebGL opcional, com fallback 2D. Som espacial, tutorial de tres acoes, escala 80-140%, sensibilidade de toque e efeitos opcionais ficam em Configuracoes.
+
+53 testes aprovados; revisao visual em 360x640, 768x1024 e 1920x1080. [Relatorio antes/depois](reports/DESEMPENHO.md) com 30 atores locais. FPS e memoria total em celulares fisicos ainda nao medidos. `qa/benchmark.html` e uma ferramenta de desenvolvimento e nao entra em `dist/`.

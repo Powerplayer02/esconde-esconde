@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./src/ui/online.css">
   <link rel="stylesheet" href="./src/ui/mobile.css">
+  <link rel="stylesheet" href="./src/ui/remaster.css">
 </head>
 <body>
   <canvas id="world" aria-label="Mapa do jogo de esconde-esconde"></canvas>
-  <div id="loading" role="status"><span class="loading-mark">◈</span><p>Acendendo as últimas luzes…</p></div>
+  <div id="loading" role="status"><span class="loading-mark">◇</span><strong>ESCONDE-ESCONDE</strong><p>Preparando seu próximo esconderijo…</p></div>
   <main id="menu" hidden>
     <header class="main-header">
       <a class="brand" href="./" aria-label="Esconde-Esconde, início"><span class="brand-mark">◈</span><span>ESCONDE<span class="brand-divider">/</span>ESCONDE</span></a>
@@ -22,7 +23,9 @@
     <div class="menu-content">
       <section class="intro">
         <p class="eyebrow"><span></span> O SILÊNCIO É SEU MELHOR ALIADO</p>
-        <h1>Quem se<br>esconde,<br><em>escapa.</em></h1>
+        <h1>Quem se esconde,<br> <em>escapa.</em></h1>
+        <figure class="cover-card"><img src="./assets/remaster-cover.png" alt="Um escondido no armário e um procurador com lanterna na casa da meia-noite" width="1672" height="941" fetchpriority="high"><figcaption>Meia-noite. Cada barulho conta.</figcaption></figure>
+        <button id="quick-play" class="primary-button">Só quero jogar</button>
         <p class="intro-description">Passos no corredor. Uma porta se abre.<br>Segure a respiração. Eles estão chegando.</p>
         <div class="intro-features"><span><b>06</b> modos</span><span><b>03</b> mapas</span><span><b>∞</b> esconderijos para descobrir</span></div>
         <button id="tutorial-start" class="text-button">◉ Primeira vez? Aprenda jogando</button>
@@ -46,6 +49,7 @@
     <output id="network-badge" class="online-network-badge" hidden></output>
     <output id="debug-info" hidden></output>
     <header class="hud-top"><div class="round-identity"><span id="role-symbol">◈</span><div><strong id="role-name">Escondido</strong><small id="round-map">Casa · Clássico</small></div></div><div class="round-clock"><span id="phase-label">BUSCA COMEÇA EM</span><strong id="clock">00:30</strong></div><div class="round-status"><span id="remaining-count">5 escondidos</span><button id="pause-button" class="icon-button" aria-label="Pausar partida" title="Pausar (Esc)">Ⅱ</button></div></header>
+    <output id="noise-top" class="noise-top">≋ RUÍDO 1/10</output>
     <div id="tutorial-banner" class="tutorial-banner" hidden><span class="eyebrow">SEU PRIMEIRO ESCONDERIJO <b id="tutorial-counter">1 / 5</b></span><strong id="tutorial-title"></strong><span id="tutorial-description"></span><button id="tutorial-skip" class="text-button">Pular tutorial</button></div>
     <div id="objective-banner" class="objective-banner" hidden></div>
     <div id="counting" class="counting" hidden><span>OLHOS FECHADOS. OUVIDOS ATENTOS.</span><strong id="counting-number">30</strong><p>Os escondidos estão escolhendo seus lugares.</p></div>

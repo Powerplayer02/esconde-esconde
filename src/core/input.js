@@ -65,8 +65,8 @@ export class Input {
     };
     const move = event => {
       const rect = element.getBoundingClientRect(), radius = rect.width * .32;
-      let x = (event.clientX - rect.left - rect.width / 2) / radius;
-      let y = (event.clientY - rect.top - rect.height / 2) / radius;
+      let x = (event.clientX - rect.left - rect.width / 2) / radius * (this.sensitivity || 1);
+      let y = (event.clientY - rect.top - rect.height / 2) / radius * (this.sensitivity || 1);
       const length = Math.max(1, Math.hypot(x, y)); x /= length; y /= length;
       if (Math.hypot(x, y) < .12) { x = 0; y = 0; }
       element.style.setProperty('--jx', x * radius + 'px'); element.style.setProperty('--jy', y * radius + 'px');

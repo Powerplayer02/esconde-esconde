@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Esconde-Esconde · medição local</title><style>body{margin:0;background:#0b1722;color:#f0f5ed;font:14px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}main{position:relative;z-index:2;padding:20px;background:#0b1722df;max-width:1100px}button{min-height:48px;padding:12px 24px}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid #36505a;padding:6px}</style><canvas id="world"></canvas><main><h1>Medição local de render e simulação</h1><p>30 atores controlados por IA; 3 mapas × 6 modos. Este teste em navegador de computador não representa 30 clientes reais nem um celular físico.</p><button id="run">Executar medição</button><output id="progress"></output><pre id="results"></pre><a id="download" hidden>Baixar relatório JSON</a></main><script type="module">
+const params=new URLSearchParams(location.search);const baseline=params.has('baseline');const cpu=params.has('cpu');
+const prefix=baseline?'./baseline/src/':'../src/';
+const {Game}=await import(prefix+'core/game.js');const {Renderer}=await import(prefix+'render/renderer.js');
+const maps=await Promise.all(['house','school','warehouse'].map(async id=>(await fetch('../maps/'+id+'.json')).json()));
+const renderer=new Renderer(document.querySelector('canvas'));const modes=['classic','infection','hunt','last','lightning','custom'];
+const records=[];const percentile=(samples,p)=>[...samples].sort((a,b)=>a-b)[Math.min(samples.length-1,Math.floor(samples.length*p))];
+document.querySelector('#run').onclick=async()=>{
+ document.querySelector('#run').disabled=true;records.length=0;
+ for(const map of maps)for(const mode of modes){
+  document.querySelector('#progress').textContent=` ${baseline?'ANTES':'DEPOIS'} · ${map.id} / ${mode}`;
+  const players=Array.from({length:30},(_,i)=>({id:i,name:'Bot '+i,role:i<3?'seeker':'hider'}));
+  const game=new Game(map,{mode,players,seed:421,difficulty:'normal'});game.actors.forEach(a=>a.human=false);game.player=game.actors[5];game.player.human=true;game.phase='active';game.prepLeft=0;
+  const frames=[],simulation=[],render=[];let n=0,previous=0;
+  if(cpu){
+   for(let i=0;i<150;i++){const start=performance.now();game.update(1/60,{});simulation.push(performance.now()-start);game.drainEvents();const draw=performance.now();renderer.draw(game,1/60,false,{effects:true,reduceMotion:false},'#9ce9cb');render.push(performance.now()-draw);}
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }else await new Promise(resolve=>{const tick=now=>{
+    const start=performance.now();game.update(1/60,{});simulation.push(performance.now()-start);game.drainEvents();
+    const draw=performance.now();renderer.draw(game,1/60,false,{effects:true,reduceMotion:false},'#9ce9cb');render.push(performance.now()-draw);
+    if(n>=30&&previous)frames.push(now-previous);previous=now;n++;if(n<150)requestAnimationFrame(tick);else resolve();
+  };requestAnimationFrame(tick);});
+  const mean=frames.length?frames.reduce((a,b)=>a+b,0)/frames.length:0;
+  records.push({map:map.id,mode,actors:game.actors.length,frames:frames.length,fpsMean:cpu?null:+(1000/mean).toFixed(1),frameP95Ms:cpu?null:+percentile(frames,.95).toFixed(2),simulationP95Ms:+percentile(simulation.slice(30),.95).toFixed(3),renderSubmitP95Ms:+percentile(render.slice(30),.95).toFixed(3),heapMB:performance.memory?+(performance.memory.usedJSHeapSize/1048576).toFixed(1):null,webglPostDrawCalls:renderer.post?.drawCalls??0,sceneDrawCalls:null});
+  document.querySelector('#results').textContent=JSON.stringify({version:baseline?'before':'after',device:cpu?'Desktop browser CPU benchmark; FPS unavailable due to background throttling':'Desktop browser; not physical mobile',viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,records},null,2);
+ }
+ document.querySelector('#progress').textContent=' Concluído';document.querySelector('#results').dataset.done='true';document.querySelector('#run').disabled=false;const download=document.querySelector('#download');download.href=URL.createObjectURL(new Blob([document.querySelector('#results').textContent],{type:'application/json'}));download.download=baseline?'web-before.json':'web-after.json';download.hidden=false;
+};
+</script></html>

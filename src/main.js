@@ -1,3 +1,5 @@
+import { applyTheme } from './ui/theme.js';
+applyTheme();
 import { Game } from './core/game.js';
 import { BALANCE as B } from './config/balance.js';
 import { Input } from './core/input.js';
@@ -69,7 +71,7 @@ async function boot() {
     } else waiting();
   }
   const ui = new Interface(maps, profile, input, {
-    start, suspend, resume, settings: settings => { audio.enabled = settings.sound; input.setTouchMode(settings.touchControls); },
+    start, suspend, resume, settings: settings => { audio.enabled = settings.sound; input.setTouchMode(settings.touchControls); input.sensitivity = Number(settings.touchSensitivity || 1); },
     pause: () => { if (inMenu || game.phase === 'finished') return; suspend(); ui.pause(isRemote()); },
     map: id => { showcase = makeShowcase(id); }, skipTutorial: () => game?.skipTutorial(),
     again: () => isRemote() ? online.showRoom() : start({ ...lastOptions, tutorial: false }), menu: leaveGame,
@@ -90,7 +92,8 @@ async function boot() {
   function events() {
     for (const event of isRemote() ? session.drainEvents() : game.drainEvents()) {
       const mine = event.actorId === game.player.id;
-      if (event.type === 'heard') { ui.hear(event, game.player); audio.play('noise', event.intensity); }
+      if (event.type === 'heard') { ui.hear(event, game.player); audio.play('noise', event.intensity, { angle: event.angle - game.player.angle }); }
+      if (mine) renderer.event(event, game.player);
       if (mine || ['start', 'objective', 'capture', 'selection'].includes(event.type)) {
         if (event.type !== 'noise') ui.subtitle(event.text, event.type === 'warning' ? 2 : 3);
         if (mine && event.type === 'noise') audio.play(event.text === 'Batimento acelerado' ? 'heartbeat' : event.text.startsWith('Passos') ? 'step' : 'noise', event.intensity);
@@ -117,6 +120,7 @@ async function boot() {
     if (!inMenu) { if (isRemote()) session.render(frameDt); events(); }
     const skin = SKINS.find(s => s.id === profile.skin)?.color || '#9ce9cb';
     renderer.draw(inMenu ? showcase : game, frameDt, inMenu, profile.settings, skin);
+    audio.update(inMenu ? null : game, profile.settings);
     if (!inMenu) {
       ui.update(game, paused && !isRemote() ? 0 : frameDt);
       const debug = document.getElementById('debug-info'); debug.hidden = !renderer.debug;
@@ -133,6 +137,7 @@ boot().catch(error => {
   console.error(error); const loading = document.getElementById('loading'); loading.replaceChildren();
   const title = document.createElement('strong'), text = document.createElement('p');
   title.textContent = 'Não conseguimos acender as luzes.';
-  text.textContent = 'Abra o jogo por um servidor HTTP. Na pasta do projeto, execute node tools/serve.mjs e acesse http://localhost:4173. Se já estiver online, recarregue a página.';
-  loading.append(title, text);
+  text.textContent = 'Não foi possível carregar o cenário. Confira sua conexão e tente novamente.';
+  const retry = document.createElement("button"); retry.textContent = "Tentar novamente"; retry.className = "primary-button"; retry.addEventListener("click", () => location.reload());
+  loading.append(title, text, retry);
 });

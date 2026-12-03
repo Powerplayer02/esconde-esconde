@@ -250,9 +250,9 @@ export class Game {
   }
   updateTutorial(command) {
     const t = this.tutorial, p = this.player; if (!t || t.completed) return;
-    const checks = [distance(p, t.start) > 55, p.crouched && p.moving, !!p.hiding, !!p.holdingBreath, p.distractions > 0];
+    const checks = [distance(p, t.start) > 40, !!p.hiding, !!p.holdingBreath];
     if (checks[t.step]) { t.step++; this.emit('tutorial', 'Etapa concluída', p); }
-    if (t.step >= 5) { t.completed = true; this.prepLeft = 5; this.emit('tutorialComplete', 'Pronto! A busca começa em 5 segundos.', p); }
+    if (t.step >= 3) { t.completed = true; this.prepLeft = 5; this.emit('tutorialComplete', 'Pronto! A busca começa em 5 segundos.', p); }
   }
   skipTutorial() { if (this.tutorial && !this.tutorial.completed) { this.tutorial.completed = true; this.prepLeft = 5; this.emit('tutorialSkipped', 'Tutorial encerrado. A busca vai começar.', this.player); } }
   update(dt, command = {}, commands = null) {

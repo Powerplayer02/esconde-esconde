@@ -8,3 +8,5 @@ dist/
 .env.local
 loadtest-results.json
 .DS_Store
+
+qa/baseline/

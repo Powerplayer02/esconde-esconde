@@ -9,6 +9,18 @@ import { LocalSession } from '../src/network/local-session.js';
 const maps=await Promise.all(['house','school','warehouse'].map(id=>readFile(new URL(`../maps/${id}.json`,import.meta.url),'utf8').then(JSON.parse)));
 const make=options=>new Game(maps[0],{seed:123,bots:3,...options});
 const advance=(game,seconds,command={})=>{for(let i=0;i<Math.round(seconds/B.step);i++)game.update(B.step,command);};
+
+test('tutorial de três ações libera a busca depois de mover, esconder e prender o fôlego',()=>{
+  const g=make({tutorial:true}),p=g.player;
+  p.x+=45;g.update(B.step,{});assert.equal(g.tutorial.step,1);
+  g.interact(p);advance(g,1.1);assert.ok(p.hiding);assert.equal(g.tutorial.step,2);
+  advance(g,.2,{breath:true});assert.equal(g.tutorial.completed,true);assert.equal(g.tutorial.step,3);
+  advance(g,5.2);assert.equal(g.phase,'active');
+});
+test('pular o onboarding não deixa a preparação travada',()=>{
+  const g=make({tutorial:true});g.skipTutorial();advance(g,5.2);
+  assert.equal(g.tutorial.completed,true);assert.equal(g.phase,'active');
+});
 test('os três mapas têm esconderijos, objetivos e spawns alcançáveis',()=>{
   for(const data of maps)for(const compact of [false,true]){
     const map=new GameMap(data,compact);
